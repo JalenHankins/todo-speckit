@@ -1,8 +1,26 @@
-/**
- * Authorization helpers — implement when Feature auth is specified.
- * See .cursor/rules/auth-patterns.mdc and security.mdc.
- */
+import db from "../models/index.js";
 
-export function authenticate() {
-  throw new Error("authenticate() not implemented — add per feature auth spec");
-}
+export const authenticate = async (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+
+  if (!token) {
+    return res.status(401).send({ message: "Unauthorized! No token provided." });
+  }
+
+  const session = await db.session.findOne({
+    where: { token },
+    include: [{ model: db.user, as: "user" }],
+  });
+
+  if (!session || !session.user || new Date(session.expirationDate) < new Date()) {
+    return res.status(401).send({ message: "Unauthorized! Invalid or expired token." });
+  }
+
+  req.user = {
+    id: session.user.id,
+    role: session.user.role,
+  };
+
+  return next();
+};

@@ -28,7 +28,8 @@ apiClient.interceptors.response.use(
 
     if (error.response?.status === 401 || /Unauthorized/i.test(message)) {
       Utils.removeItem("user");
-      if (router.hasRoute("login")) {
+      const routeName = router.currentRoute.value.name;
+      if (router.hasRoute("login") && routeName !== "login" && routeName !== "register") {
         router.push({ name: "login" });
       }
     }
