@@ -45,7 +45,25 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Lists returned alphabetically by `name` | `findAll` `order` | Feature 2 |
 | Dashboard is a single lists view (`Dashboard.vue`); add/edit/delete via dialogs | Home route | Feature 2 |
 | Empty lists view shows **"No lists yet. Create your first list."** | `Dashboard.vue` | Feature 2 |
-| Row actions are **Edit list** and **Delete list** only (no Items icon yet) | `Dashboard.vue` | Feature 2 |
+| Row actions include **Items**, **Edit list**, and **Delete list** | `Dashboard.vue` | Feature 3 |
+
+## Todos
+
+| Rule | Enforcement | Introduced |
+|------|-------------|------------|
+| All todo endpoints require `authenticate` | `list.routes.js` / `todo.routes.js` | Feature 3 |
+| Parent list must be owned before create or list-scoped read | `getAccessibleListOrNull` | Feature 3 |
+| `userId` and `listId` on create come from server context | `todo.controller.js` | Feature 3 |
+| Todo read/update/delete scopes to `userId: req.user.id` | `getAccessibleTodoOrNull` | Feature 3 |
+| Unowned or missing todo/parent list → `404` (never `403`) | Todo controller | Feature 3 |
+| Titles are trimmed; empty/whitespace rejected | Controller + add/edit dialogs | Feature 3 |
+| New todos default to `completed: false` | Todo create | Feature 3 |
+| Todos ordered incomplete first, then `createdAt` ascending | `findAllByList` | Feature 3 |
+| Deleting a list deletes its todos | List delete + CASCADE | Feature 3 |
+| Items icon on each list row opens a list-items dialog | `Dashboard.vue` | Feature 3 |
+| Add/edit/delete todos use nested dialogs | `Dashboard.vue` | Feature 3 |
+| Empty items dialog shows **"No todos in this list yet."** | `Dashboard.vue` | Feature 3 |
+| Completed todos use struck-through / muted title | `Dashboard.vue` | Feature 3 |
 
 ## Ownership
 
@@ -55,6 +73,7 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | No auth endpoint returns another user's profile or session | Auth controller | Feature 1 |
 | `GET /todo/lists` returns only the caller's lists | List controller | Feature 2 |
 | Cross-user list rename/delete returns `404` | `getAccessibleListOrNull` | Feature 2 |
+| Cross-user todo or parent-list access returns `404` | Todo helpers | Feature 3 |
 
 ## Feature provenance
 
@@ -62,3 +81,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|------------|
 | Auth, sessions, protected-route guards | Feature 1 |
 | User-owned lists, dashboard lists view, MenuBar | Feature 2 |
+| Todos nested under lists, items dialogs | Feature 3 |

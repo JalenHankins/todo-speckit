@@ -92,6 +92,7 @@ exports.delete = async (req, res) => {
       return res.status(404).send(notFound(id));
     }
 
+    await db.todo.destroy({ where: { listId: list.id, userId: req.user.id } });
     await list.destroy();
     return res.status(200).send({ message: `List with id=${id} was deleted.` });
   } catch (err) {

@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 2 — Todo List Management
+**Status:** Feature 3 — Todo List Item Management
 
 API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require `Authorization: Bearer <token>`.
 
@@ -14,7 +14,11 @@ API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require
 | `GET` | `/todo/lists` | Yes | Fetch all lists owned by the authenticated user (alphabetical by name) |
 | `POST` | `/todo/lists` | Yes | Create a list owned by the authenticated user |
 | `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the authenticated user |
-| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the authenticated user |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the authenticated user (todos cascade) |
+| `GET` | `/todo/lists/:listId/todos` | Yes | Fetch todos in an owned list (incomplete first, then `createdAt` ascending) |
+| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to an owned list |
+| `PUT` | `/todo/todos/:id` | Yes | Update a todo title and/or `completed` |
+| `DELETE` | `/todo/todos/:id` | Yes | Delete a todo owned by the authenticated user |
 
 ## Auth success response (`201` register / `200` login)
 
@@ -46,6 +50,22 @@ Password hashes are never returned.
 
 `POST /todo/lists` body: `{ "name": "Groceries" }`. Any `userId` in the body is ignored.
 
+## Todo success response (`200` / `201`)
+
+```json
+{
+  "id": 10,
+  "listId": 1,
+  "title": "Buy milk",
+  "completed": false,
+  "userId": 42,
+  "createdAt": "2026-07-02T12:05:00.000Z",
+  "updatedAt": "2026-07-02T12:05:00.000Z"
+}
+```
+
+`POST /todo/lists/:listId/todos` body: `{ "title": "Buy milk" }`. Ownership fields in the body are ignored.
+
 ## Errors
 
 `{ "message": "Human-readable explanation." }` with the matching HTTP status (`400`, `401`, `404`, `500`).
@@ -61,6 +81,9 @@ Password hashes are never returned.
 | Empty or whitespace-only list name | `400` | `List name is required.` |
 | List name longer than 100 characters | `400` | `List name must be 100 characters or fewer.` |
 | List not found or not owned | `404` | `List with id=<id> not found.` |
+| Empty or whitespace-only todo title | `400` | `Todo title is required.` |
+| Todo title longer than 255 characters | `400` | `Todo title must be 255 characters or fewer.` |
+| Todo not found or not owned | `404` | `Todo with id=<id> not found.` |
 
 ## Feature provenance
 
@@ -69,3 +92,4 @@ Password hashes are never returned.
 | Auth register / login / logout | Feature 1 |
 | Protected `GET /todo/lists` stub | Feature 1 (replaced by Feature 2) |
 | List CRUD `/todo/lists` | Feature 2 |
+| Todo CRUD nested under lists | Feature 3 |

@@ -6,9 +6,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import Dashboard from "../src/views/Dashboard.vue";
 import ListServices from "../src/services/listServices.js";
+import TodoServices from "../src/services/todoServices.js";
 import { mountWithPlugins } from "./testUtils.js";
 
 vi.mock("../src/services/listServices.js", () => ({
+  default: {
+    getAll: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock("../src/services/todoServices.js", () => ({
   default: {
     getAll: vi.fn(),
     create: vi.fn(),
@@ -27,6 +37,16 @@ function buttonByText(root, text) {
   );
 }
 
+function buttonByExactText(root, text) {
+  return [...root.querySelectorAll("button")].find(
+    (btn) => btn.textContent.trim() === text
+  );
+}
+
+function getByAria(label) {
+  return document.body.querySelector(`[aria-label="${label}"]`);
+}
+
 async function mountDashboard() {
   return mountWithPlugins(Dashboard, { attachTo: document.body });
 }
@@ -35,6 +55,7 @@ describe("Feature 2 — Todo List Management", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     ListServices.getAll.mockResolvedValue({ data: [] });
+    TodoServices.getAll.mockResolvedValue({ data: [] });
   });
 
   afterEach(() => {
@@ -151,6 +172,218 @@ describe("Feature 2 — Todo List Management", () => {
 
       expect(ListServices.delete).toHaveBeenCalledWith(1);
       expect(wrapper.text()).not.toContain("Groceries");
+    });
+  });
+});
+
+describe("Feature 3 — Todo List Item Management", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    ListServices.getAll.mockResolvedValue({ data: [] });
+    TodoServices.getAll.mockResolvedValue({ data: [] });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  describe("US-3.1 — Add tasks to a list", () => {
+    it("User adds a todo to a list via dialog", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.create.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          userId: 1,
+        },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      buttonByText(document.body, "+ Add Item").click();
+      await flushPromises();
+
+      const input = document.body.querySelector('input[name="todoTitle"]');
+      input.value = "Buy milk";
+      input.dispatchEvent(new Event("input"));
+      await flushPromises();
+
+      buttonByExactText(document.body, "Add").click();
+      await flushPromises();
+
+      expect(TodoServices.create).toHaveBeenCalledWith(1, { title: "Buy milk" });
+      expect(document.body.textContent).toContain("Buy milk");
+    });
+
+    it("User adds a todo with an empty title", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      buttonByText(document.body, "+ Add Item").click();
+      await flushPromises();
+      buttonByExactText(document.body, "Add").click();
+      await flushPromises();
+
+      expect(document.body.textContent).toContain("Todo title is required.");
+      expect(TodoServices.create).not.toHaveBeenCalled();
+    });
+
+    it("Add item is only available inside the items dialog", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+
+      await mountDashboard();
+      await flushPromises();
+
+      expect(document.body.textContent).not.toContain("+ Add Item");
+    });
+  });
+
+  describe("US-3.2 — View tasks in a list", () => {
+    it("List items dialog shows empty state", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [personal] });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+
+      wrapper.get('[aria-label="View items for Personal"]').trigger("click");
+      await flushPromises();
+
+      expect(document.body.textContent).toContain("No todos in this list yet.");
+    });
+
+    it("User opens items for different lists", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [work, personal] });
+      TodoServices.getAll
+        .mockResolvedValueOnce({
+          data: [{ id: 1, listId: 3, title: "Call mom", completed: false }],
+        })
+        .mockResolvedValueOnce({
+          data: [
+            { id: 2, listId: 2, title: "Email client", completed: false },
+            { id: 3, listId: 2, title: "Write report", completed: false },
+          ],
+        });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+
+      wrapper.get('[aria-label="View items for Personal"]').trigger("click");
+      await flushPromises();
+      expect(document.body.textContent).toContain("Call mom");
+      expect(document.body.textContent).not.toContain("Email client");
+
+      buttonByText(document.body, "Close").click();
+      await flushPromises();
+
+      wrapper.get('[aria-label="View items for Work"]').trigger("click");
+      await flushPromises();
+      expect(document.body.textContent).toContain("Email client");
+      expect(document.body.textContent).toContain("Write report");
+    });
+  });
+
+  describe("US-3.3 — Complete tasks", () => {
+    it("User marks a todo as complete", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: false }],
+      });
+      TodoServices.update.mockResolvedValue({
+        data: { id: 10, listId: 1, title: "Buy milk", completed: true },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      getByAria("Toggle Buy milk").click();
+      await flushPromises();
+
+      expect(TodoServices.update).toHaveBeenCalledWith(10, { completed: true });
+      expect(document.body.querySelector(".text-decoration-line-through")).not.toBeNull();
+    });
+
+    it("User marks a completed todo as incomplete", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: true }],
+      });
+      TodoServices.update.mockResolvedValue({
+        data: { id: 10, listId: 1, title: "Buy milk", completed: false },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      getByAria("Toggle Buy milk").click();
+      await flushPromises();
+
+      expect(TodoServices.update).toHaveBeenCalledWith(10, { completed: false });
+    });
+  });
+
+  describe("US-3.4 — Edit and remove tasks", () => {
+    it("User edits a todo title", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: false }],
+      });
+      TodoServices.update.mockResolvedValue({
+        data: { id: 10, listId: 1, title: "Buy oat milk", completed: false },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      getByAria("Edit todo").click();
+      await flushPromises();
+
+      const input = document.body.querySelector('input[name="editTodoTitle"]');
+      input.value = "Buy oat milk";
+      input.dispatchEvent(new Event("input"));
+      await flushPromises();
+      buttonByText(document.body, "Save").click();
+      await flushPromises();
+
+      expect(TodoServices.update).toHaveBeenCalledWith(10, { title: "Buy oat milk" });
+      expect(document.body.textContent).toContain("Buy oat milk");
+    });
+
+    it("User deletes a todo", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: false }],
+      });
+      TodoServices.delete.mockResolvedValue({ data: { message: "deleted" } });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      getByAria("Delete todo").click();
+      await flushPromises();
+
+      const confirm = [...document.body.querySelectorAll("button")].find(
+        (btn) => btn.textContent.trim() === "Delete"
+      );
+      confirm.click();
+      await flushPromises();
+
+      expect(TodoServices.delete).toHaveBeenCalledWith(10);
+      expect(document.body.textContent).toContain("No todos in this list yet.");
     });
   });
 });
