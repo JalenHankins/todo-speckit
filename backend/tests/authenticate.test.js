@@ -5,7 +5,7 @@
 import request from "supertest";
 import app from "../server.js";
 import db from "../app/models/index.js";
-import { registerUser, syncTestDatabase } from "./helpers.js";
+import { registerUser, resetTables, syncTestDatabase } from "./helpers.js";
 
 describe("Feature 1 — User Authentication & Session Management", () => {
   beforeAll(async () => {
@@ -17,8 +17,7 @@ describe("Feature 1 — User Authentication & Session Management", () => {
   });
 
   beforeEach(async () => {
-    await db.session.destroy({ where: {} });
-    await db.user.destroy({ where: {} });
+    await resetTables();
   });
 
   describe("US-1.3 — Stay signed in across page loads", () => {

@@ -1,12 +1,12 @@
 import { Router } from "express";
+import list from "../controllers/list.controller.js";
 import { authenticate } from "../authorization/authorization.js";
 
 const router = Router();
 
-// Feature 1: authenticated stub so session tests have a protected resource.
-// Feature 2 replaces this with user-scoped list CRUD.
-router.get("/", [authenticate], (_req, res) => {
-  res.send([]);
-});
+router.get("/", [authenticate], list.findAll);
+router.post("/", [authenticate], list.create);
+router.put("/:listId", [authenticate], list.update);
+router.delete("/:listId", [authenticate], list.delete);
 
 export default router;

@@ -1,12 +1,21 @@
 <script setup>
 import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AuthServices from "../services/authServices.js";
 import Utils from "../config/utils.js";
 
+const hiddenRouteNames = new Set(["login", "register"]);
+const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
+
+const visible = computed(() => !hiddenRouteNames.has(route.name));
 const user = computed(() => Utils.getStore("user") || {});
+const displayName = computed(() => {
+  const first = user.value.fName || "";
+  const last = user.value.lName || "";
+  return `${first} ${last}`.trim();
+});
 
 async function signOut() {
   loading.value = true;
@@ -23,17 +32,9 @@ async function signOut() {
 </script>
 
 <template>
-  <v-container class="py-10">
-    <h1 class="text-h4 mb-2">Welcome, {{ user.fName }}</h1>
-    <p class="text-body-1 mb-6">You are signed in.</p>
-    <v-btn
-      color="primary"
-      variant="elevated"
-      class="oc-cta"
-      :loading="loading"
-      @click="signOut"
-    >
-      Sign out
-    </v-btn>
-  </v-container>
+  <v-app-bar v-if="visible" color="primary">
+    <v-spacer />
+    <span class="text-on-primary me-4">{{ displayName }}</span>
+    <v-btn variant="text" :loading="loading" @click="signOut">Sign out</v-btn>
+  </v-app-bar>
 </template>

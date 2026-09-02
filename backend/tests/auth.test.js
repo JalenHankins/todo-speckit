@@ -6,7 +6,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import app from "../server.js";
 import db from "../app/models/index.js";
-import { registerUser, syncTestDatabase, validRegisterBody } from "./helpers.js";
+import { registerUser, resetTables, syncTestDatabase, validRegisterBody } from "./helpers.js";
 
 describe("Feature 1 — User Authentication & Session Management", () => {
   beforeAll(async () => {
@@ -18,8 +18,7 @@ describe("Feature 1 — User Authentication & Session Management", () => {
   });
 
   beforeEach(async () => {
-    await db.session.destroy({ where: {} });
-    await db.user.destroy({ where: {} });
+    await resetTables();
   });
 
   describe("US-1.1 — Registration", () => {

@@ -30,7 +30,22 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | 401 on authenticated API calls clears `user` and redirects to login | Axios response interceptor | Feature 1 |
 | Registration email: required + regex `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`; invalid format **"Enter a valid email address."** | `emailRules` + register controller | Feature 1 |
 | Password minimum **8** characters | Register form + controller | Feature 1 |
-| Feature 1 home is a placeholder with **Sign out**; no `MenuBar` | `Home.vue` | Feature 1 |
+| `MenuBar` shows signed-in name and **Sign out**; hidden on login and register | `MenuBar.vue` | Feature 2 |
+
+## Lists
+
+| Rule | Enforcement | Introduced |
+|------|-------------|------------|
+| All list endpoints require `authenticate` | `list.routes.js` | Feature 2 |
+| `userId` on create comes from `req.user.id` only | `list.controller.js` | Feature 2 |
+| Every list read/update/delete scopes to `userId: req.user.id` | `getAccessibleListOrNull` | Feature 2 |
+| Unowned or missing list → `404` (never `403`) | List controller | Feature 2 |
+| List names are trimmed; empty/whitespace rejected | Controller + dashboard form | Feature 2 |
+| List name max **100** characters | List controller | Feature 2 |
+| Lists returned alphabetically by `name` | `findAll` `order` | Feature 2 |
+| Dashboard is a single lists view (`Dashboard.vue`); add/edit/delete via dialogs | Home route | Feature 2 |
+| Empty lists view shows **"No lists yet. Create your first list."** | `Dashboard.vue` | Feature 2 |
+| Row actions are **Edit list** and **Delete list** only (no Items icon yet) | `Dashboard.vue` | Feature 2 |
 
 ## Ownership
 
@@ -38,9 +53,12 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|-------------|------------|
 | Authenticated requests resolve to exactly one user via `req.user.id` | `authenticate` middleware | Feature 1 |
 | No auth endpoint returns another user's profile or session | Auth controller | Feature 1 |
+| `GET /todo/lists` returns only the caller's lists | List controller | Feature 2 |
+| Cross-user list rename/delete returns `404` | `getAccessibleListOrNull` | Feature 2 |
 
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | Auth, sessions, protected-route guards | Feature 1 |
+| User-owned lists, dashboard lists view, MenuBar | Feature 2 |

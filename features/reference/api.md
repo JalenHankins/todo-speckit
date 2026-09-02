@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 — User Authentication & Session Management
+**Status:** Feature 2 — Todo List Management
 
 API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require `Authorization: Bearer <token>`.
 
@@ -11,7 +11,10 @@ API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require
 | `POST` | `/todo/register` | No | Create a user account and return a session payload |
 | `POST` | `/todo/login` | No | Authenticate with username + password and return a session payload |
 | `POST` | `/todo/logout` | Yes | Invalidate the current session token |
-| `GET` | `/todo/lists` | Yes | Protected stub for session tests; returns `[]` until Feature 2 |
+| `GET` | `/todo/lists` | Yes | Fetch all lists owned by the authenticated user (alphabetical by name) |
+| `POST` | `/todo/lists` | Yes | Create a list owned by the authenticated user |
+| `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the authenticated user |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the authenticated user |
 
 ## Auth success response (`201` register / `200` login)
 
@@ -29,9 +32,23 @@ API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require
 
 Password hashes are never returned.
 
+## List success response (`200` / `201`)
+
+```json
+{
+  "id": 1,
+  "name": "Groceries",
+  "userId": 42,
+  "createdAt": "2026-07-02T12:00:00.000Z",
+  "updatedAt": "2026-07-02T12:00:00.000Z"
+}
+```
+
+`POST /todo/lists` body: `{ "name": "Groceries" }`. Any `userId` in the body is ignored.
+
 ## Errors
 
-`{ "message": "Human-readable explanation." }` with the matching HTTP status (`400`, `401`, `500`).
+`{ "message": "Human-readable explanation." }` with the matching HTTP status (`400`, `401`, `404`, `500`).
 
 | Situation | Status | Message |
 |-----------|--------|---------|
@@ -41,10 +58,14 @@ Password hashes are never returned.
 | Duplicate email | `400` | `Email is already registered.` |
 | Invalid credentials | `401` | `Invalid username or password.` |
 | Missing/expired/revoked token | `401` | `Unauthorized! …` |
+| Empty or whitespace-only list name | `400` | `List name is required.` |
+| List name longer than 100 characters | `400` | `List name must be 100 characters or fewer.` |
+| List not found or not owned | `404` | `List with id=<id> not found.` |
 
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | Auth register / login / logout | Feature 1 |
-| Protected `GET /todo/lists` stub | Feature 1 |
+| Protected `GET /todo/lists` stub | Feature 1 (replaced by Feature 2) |
+| List CRUD `/todo/lists` | Feature 2 |
