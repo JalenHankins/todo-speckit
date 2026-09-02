@@ -1,12 +1,26 @@
+import request from "supertest";
+import app from "../server.js";
 import db from "../app/models/index.js";
 
-/** Sync schema for tests (no models registered in the starter shell). */
+/** Recreate Feature 1 tables. Drop leftover answer-key tables first so FKs cannot block sync. */
 export const syncTestDatabase = async () => {
+  await db.sequelize.query("SET FOREIGN_KEY_CHECKS = 0");
+  await db.sequelize.getQueryInterface().dropAllTables();
+  await db.sequelize.query("SET FOREIGN_KEY_CHECKS = 1");
   await db.sequelize.sync({ force: true });
 };
 
-/**
- * Add feature-specific helpers here as you implement auth/lists/etc.
- * Example after Feature 1:
- *   export const registerUser = async (overrides = {}) => { … }
- */
+export const validRegisterBody = (overrides = {}) => ({
+  fName: "Jane",
+  lName: "Doe",
+  email: "jdoe@example.com",
+  username: "jdoe",
+  password: "password123",
+  ...overrides,
+});
+
+export const registerUser = async (overrides = {}) => {
+  const body = validRegisterBody(overrides);
+  const res = await request(app).post("/todo/register").send(body);
+  return { res, body };
+};
