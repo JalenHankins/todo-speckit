@@ -387,3 +387,176 @@ describe("Feature 3 — Todo List Item Management", () => {
     });
   });
 });
+
+function yesterdayIso() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+describe("Feature 5 — Todo Due Date", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    ListServices.getAll.mockResolvedValue({ data: [] });
+    TodoServices.getAll.mockResolvedValue({ data: [] });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  describe("US-5.1 — Set a due date when creating a todo", () => {
+    it("User adds a todo with a due date", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.create.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: "2026-07-15",
+          userId: 1,
+        },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      buttonByText(document.body, "+ Add Item").click();
+      await flushPromises();
+
+      const title = document.body.querySelector('input[name="todoTitle"]');
+      title.value = "Buy milk";
+      title.dispatchEvent(new Event("input"));
+      const due = document.body.querySelector('input[name="todoDueDate"]');
+      due.value = "2026-07-15";
+      due.dispatchEvent(new Event("input"));
+      await flushPromises();
+
+      buttonByExactText(document.body, "Add").click();
+      await flushPromises();
+
+      expect(TodoServices.create).toHaveBeenCalledWith(1, {
+        title: "Buy milk",
+        dueDate: "2026-07-15",
+      });
+      expect(document.body.textContent).toContain("Jul 15, 2026");
+    });
+  });
+
+  describe("US-5.3 — Edit or clear a due date", () => {
+    it("User sets a due date when editing a todo", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: false, dueDate: null }],
+      });
+      TodoServices.update.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: "2026-07-20",
+        },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      getByAria("Edit todo").click();
+      await flushPromises();
+
+      const due = document.body.querySelector('input[name="editTodoDueDate"]');
+      due.value = "2026-07-20";
+      due.dispatchEvent(new Event("input"));
+      await flushPromises();
+      buttonByText(document.body, "Save").click();
+      await flushPromises();
+
+      expect(TodoServices.update).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: "2026-07-20",
+      });
+      expect(document.body.textContent).toContain("Jul 20, 2026");
+    });
+
+    it("User clears a due date when editing a todo", async () => {
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [
+          { id: 10, listId: 1, title: "Buy milk", completed: false, dueDate: "2026-07-20" },
+        ],
+      });
+      TodoServices.update.mockResolvedValue({
+        data: {
+          id: 10,
+          listId: 1,
+          title: "Buy milk",
+          completed: false,
+          dueDate: null,
+        },
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+      getByAria("Edit todo").click();
+      await flushPromises();
+
+      const due = document.body.querySelector('input[name="editTodoDueDate"]');
+      due.value = "";
+      due.dispatchEvent(new Event("input"));
+      await flushPromises();
+      buttonByText(document.body, "Save").click();
+      await flushPromises();
+
+      expect(TodoServices.update).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: null,
+      });
+      expect(document.body.querySelector('[data-testid="todo-due-date"]')).toBeNull();
+    });
+  });
+
+  describe("US-5.4 — Spot overdue todos", () => {
+    it("Incomplete todo past due date is styled as overdue", async () => {
+      const dueDate = yesterdayIso();
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: false, dueDate }],
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      const dueEl = document.body.querySelector('[data-testid="todo-due-date"]');
+      expect(dueEl).not.toBeNull();
+      expect(dueEl.classList.contains("text-error")).toBe(true);
+    });
+
+    it("Completed todo past due date is not styled as overdue", async () => {
+      const dueDate = yesterdayIso();
+      ListServices.getAll.mockResolvedValue({ data: [groceries] });
+      TodoServices.getAll.mockResolvedValue({
+        data: [{ id: 10, listId: 1, title: "Buy milk", completed: true, dueDate }],
+      });
+
+      const { wrapper } = await mountDashboard();
+      await flushPromises();
+      wrapper.get('[aria-label="View items for Groceries"]').trigger("click");
+      await flushPromises();
+
+      const dueEl = document.body.querySelector('[data-testid="todo-due-date"]');
+      expect(dueEl).not.toBeNull();
+      expect(dueEl.classList.contains("text-error")).toBe(false);
+    });
+  });
+});

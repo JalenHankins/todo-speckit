@@ -22,6 +22,15 @@ export default (sequelize, Sequelize) => {
       type: Sequelize.INTEGER,
       allowNull: false,
     },
+    dueDate: {
+      type: Sequelize.DATEONLY,
+      allowNull: true,
+      defaultValue: null,
+      get() {
+        const value = this.getDataValue("dueDate");
+        return value ? String(value).slice(0, 10) : null;
+      },
+    },
   });
 
   return Todo;

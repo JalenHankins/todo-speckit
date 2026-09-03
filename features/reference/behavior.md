@@ -64,6 +64,11 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Add/edit/delete todos use nested dialogs | `Dashboard.vue` | Feature 3 |
 | Empty items dialog shows **"No todos in this list yet."** | `Dashboard.vue` | Feature 3 |
 | Completed todos use struck-through / muted title | `Dashboard.vue` | Feature 3 |
+| `dueDate` is optional; `null` means none | Todo create/update | Feature 5 |
+| Invalid `dueDate` → `400` | Todo controller | Feature 5 |
+| `PUT` `dueDate: null` clears; omit leaves unchanged | Todo update | Feature 5 |
+| Sort order unchanged (incomplete first, then `createdAt`) | `findAllByList` | Feature 3 / 5 |
+| Incomplete past-due todos use overdue (error) date styling | `isTodoOverdue` + `Dashboard.vue` | Feature 5 |
 
 ## Ownership
 
@@ -82,3 +87,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Auth, sessions, protected-route guards | Feature 1 |
 | User-owned lists, dashboard lists view, MenuBar | Feature 2 |
 | Todos nested under lists, items dialogs | Feature 3 |
+| Todo due dates and overdue styling | Feature 5 |

@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 3 — Todo List Item Management
+**Status:** Feature 5 — Todo Due Date
 
 API mount path: `/todo/` (see `backend/server.js`). Authenticated routes require `Authorization: Bearer <token>`.
 
@@ -58,13 +58,14 @@ Password hashes are never returned.
   "listId": 1,
   "title": "Buy milk",
   "completed": false,
+  "dueDate": "2026-07-15",
   "userId": 42,
   "createdAt": "2026-07-02T12:05:00.000Z",
   "updatedAt": "2026-07-02T12:05:00.000Z"
 }
 ```
 
-`POST /todo/lists/:listId/todos` body: `{ "title": "Buy milk" }`. Ownership fields in the body are ignored.
+`POST /todo/lists/:listId/todos` body: `{ "title": "Buy milk", "dueDate": "2026-07-15" }`. `dueDate` is optional (`YYYY-MM-DD` or omit/`null`). Ownership fields in the body are ignored. `PUT /todo/todos/:id` may include `dueDate` as a date string or `null` to clear; omitting `dueDate` leaves the stored value unchanged.
 
 ## Errors
 
@@ -84,6 +85,7 @@ Password hashes are never returned.
 | Empty or whitespace-only todo title | `400` | `Todo title is required.` |
 | Todo title longer than 255 characters | `400` | `Todo title must be 255 characters or fewer.` |
 | Todo not found or not owned | `404` | `Todo with id=<id> not found.` |
+| Invalid `dueDate` | `400` | `Due date must be a valid date in YYYY-MM-DD format.` |
 
 ## Feature provenance
 
@@ -93,3 +95,4 @@ Password hashes are never returned.
 | Protected `GET /todo/lists` stub | Feature 1 (replaced by Feature 2) |
 | List CRUD `/todo/lists` | Feature 2 |
 | Todo CRUD nested under lists | Feature 3 |
+| Todo `dueDate` | Feature 5 |
